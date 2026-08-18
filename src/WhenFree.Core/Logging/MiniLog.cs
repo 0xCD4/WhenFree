@@ -1,39 +1,23 @@
+using System.Text;
+using WhenFree.Core.Models;
+
 namespace WhenFree.Core.Logging;
 
-/// <summary>Tiny append-only log with a single rollover file, capped at 256 KB.</summary>
-public sealed class MiniLog
+public sealed class MiniLog(string path, long maxBytes = 256 * 1024)
 {
-    private const long MaxBytes = 256 * 1024;
-
-    private readonly string _file;
     private readonly object _gate = new();
 
-    public MiniLog(string file)
-    {
-        _file = file;
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-    }
-
-    public void Info(string message) => Write("INFO", message);
-    public void Warn(string message) => Write("WARN", message);
-    public void Error(string message) => Write("ERROR", message);
-
-    private void Write(string level, string message)
+    public void Write(QueuedOperation operation, string result)
     {
         lock (_gate)
         {
-            try
-            {
-                var info = new FileInfo(_file);
-                if (info.Exists && info.Length > MaxBytes)
-                    File.Move(_file, _file + ".old", overwrite: true);
-                File.AppendAllText(_file,
-                    $"{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss} [{level}] {message}{Environment.NewLine}");
-            }
-            catch
-            {
-                // Logging must never take the app down.
-            }
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            if (File.Exists(path) && new FileInfo(path).Length >= maxBytes)
+                File.Move(path, path + ".1", true);
+            var safeResult = result.Replace('\r', ' ').Replace('\n', ' ');
+            File.AppendAllText(path,
+                $"{DateTimeOffset.UtcNow:O}\tid={operation.Id:D}\ttype={operation.Operation}\tattempt={operation.AttemptCount}\tresult={safeResult}\tcode={operation.LastErrorCode?.ToString() ?? "-"}{Environment.NewLine}",
+                Encoding.UTF8);
         }
     }
 }

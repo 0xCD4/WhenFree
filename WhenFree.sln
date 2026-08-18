@@ -15,25 +15,25 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WhenFree.Core.Tests", "test
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
-		Debug|Any CPU = Debug|Any CPU
-		Release|Any CPU = Release|Any CPU
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
-		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Release|Any CPU.Build.0 = Release|Any CPU
-		{B54F2D61-1833-4A59-902F-FF2E20859277}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{B54F2D61-1833-4A59-902F-FF2E20859277}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{B54F2D61-1833-4A59-902F-FF2E20859277}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{B54F2D61-1833-4A59-902F-FF2E20859277}.Release|Any CPU.Build.0 = Release|Any CPU
-		{08416DC3-D786-4D8A-9330-1E826D018B51}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{08416DC3-D786-4D8A-9330-1E826D018B51}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{08416DC3-D786-4D8A-9330-1E826D018B51}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{08416DC3-D786-4D8A-9330-1E826D018B51}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Debug|x64.ActiveCfg = Debug|x64
+		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Debug|x64.Build.0 = Debug|x64
+		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Release|x64.ActiveCfg = Release|x64
+		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA}.Release|x64.Build.0 = Release|x64
+		{B54F2D61-1833-4A59-902F-FF2E20859277}.Debug|x64.ActiveCfg = Debug|x64
+		{B54F2D61-1833-4A59-902F-FF2E20859277}.Debug|x64.Build.0 = Debug|x64
+		{B54F2D61-1833-4A59-902F-FF2E20859277}.Release|x64.ActiveCfg = Release|x64
+		{B54F2D61-1833-4A59-902F-FF2E20859277}.Release|x64.Build.0 = Release|x64
+		{08416DC3-D786-4D8A-9330-1E826D018B51}.Debug|x64.ActiveCfg = Debug|x64
+		{08416DC3-D786-4D8A-9330-1E826D018B51}.Debug|x64.Build.0 = Debug|x64
+		{08416DC3-D786-4D8A-9330-1E826D018B51}.Release|x64.ActiveCfg = Release|x64
+		{08416DC3-D786-4D8A-9330-1E826D018B51}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{CD5F8EA6-91D2-405E-B9D0-394ADC4647BA} = {DE0E5A90-3BE5-474C-B527-A6CD05EC6222}

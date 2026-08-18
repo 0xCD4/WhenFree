@@ -1,0 +1,31 @@
+<Application
+    x:Class="WhenFree.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+            <Color x:Key="WhenFreeBackgroundColor">#111113</Color>
+            <Color x:Key="WhenFreeCardColor">#1B1B1F</Color>
+            <Color x:Key="WhenFreeBorderColor">#303036</Color>
+            <Color x:Key="WhenFreeAccentColor">#F5C542</Color>
+            <SolidColorBrush x:Key="WhenFreeBackground" Color="{StaticResource WhenFreeBackgroundColor}" />
+            <SolidColorBrush x:Key="WhenFreeCard" Color="{StaticResource WhenFreeCardColor}" />
+            <SolidColorBrush x:Key="WhenFreeBorder" Color="{StaticResource WhenFreeBorderColor}" />
+            <SolidColorBrush x:Key="WhenFreeAccent" Color="{StaticResource WhenFreeAccentColor}" />
+            <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#F5C542" />
+            <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#E8B932" />
+            <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#D9AA25" />
+            <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#F5C542" />
+            <Style TargetType="Button">
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+            <Style TargetType="ToggleSwitch">
+                <Setter Property="OnContent" Value="On" />
+                <Setter Property="OffContent" Value="Off" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

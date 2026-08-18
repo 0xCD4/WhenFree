@@ -1,0 +1,43 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="WhenFree" Version="2.0.0" Manufacturer="WhenFree" UpgradeCode="8ED15C50-CA13-4A1D-9C41-5593A2373CB7" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of WhenFree is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="WhenFree" />
+    </StandardDirectory>
+
+    <Files Include="$(var.PublishDir)**" Directory="INSTALLFOLDER" />
+
+    <Component Id="ExplorerIntegration" Directory="INSTALLFOLDER" Guid="*">
+      <RegistryKey Root="HKLM" Key="Software\Classes\*\shell\WhenFree">
+        <RegistryValue Name="MUIVerb" Type="string" Value="WhenFree" KeyPath="yes" />
+        <RegistryValue Name="Icon" Type="string" Value="[INSTALLFOLDER]WhenFree.App.exe" />
+        <RegistryValue Name="SubCommands" Type="string" Value="WhenFree.Delete;WhenFree.Move;WhenFree.Rename" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Classes\Directory\shell\WhenFree">
+        <RegistryValue Name="MUIVerb" Type="string" Value="WhenFree" />
+        <RegistryValue Name="Icon" Type="string" Value="[INSTALLFOLDER]WhenFree.App.exe" />
+        <RegistryValue Name="SubCommands" Type="string" Value="WhenFree.Delete;WhenFree.Move;WhenFree.Rename" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\WhenFree.Delete">
+        <RegistryValue Name="MUIVerb" Type="string" Value="Delete when free" />
+        <RegistryValue Name="Icon" Type="string" Value="[INSTALLFOLDER]WhenFree.App.exe" />
+        <RegistryValue Key="command" Type="string" Value="&quot;[INSTALLFOLDER]WhenFree.App.exe&quot; --enqueue delete &quot;%1&quot;" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\WhenFree.Move">
+        <RegistryValue Name="MUIVerb" Type="string" Value="Move when free..." />
+        <RegistryValue Name="Icon" Type="string" Value="[INSTALLFOLDER]WhenFree.App.exe" />
+        <RegistryValue Key="command" Type="string" Value="&quot;[INSTALLFOLDER]WhenFree.App.exe&quot; --pick-move &quot;%1&quot;" />
+      </RegistryKey>
+      <RegistryKey Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell\WhenFree.Rename">
+        <RegistryValue Name="MUIVerb" Type="string" Value="Rename when free..." />
+        <RegistryValue Name="Icon" Type="string" Value="[INSTALLFOLDER]WhenFree.App.exe" />
+        <RegistryValue Key="command" Type="string" Value="&quot;[INSTALLFOLDER]WhenFree.App.exe&quot; --pick-rename &quot;%1&quot;" />
+      </RegistryKey>
+      <RegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run">
+        <RegistryValue Name="WhenFree" Type="string" Value="&quot;[INSTALLFOLDER]WhenFree.App.exe&quot; --background" />
+      </RegistryKey>
+    </Component>
+  </Package>
+</Wix>

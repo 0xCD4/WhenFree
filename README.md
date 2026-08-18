@@ -1,179 +1,174 @@
 # WhenFree
 
-A tiny Windows utility that finishes file operations Windows can't complete right now.
+WhenFree is a small, fully local Windows utility that finishes a file operation after Windows naturally releases the file or folder.
 
-When you try to delete, move, or rename a file that is locked by another process, Windows
-just refuses. WhenFree remembers what you asked for and quietly completes it the moment
-the lock disappears.
+![WhenFree live demo](docs/demo.gif)
 
-**You ask once. WhenFree finishes it later.**
+## Download
 
-```
-Right click → WhenFree → Delete when free
+The current public release is [WhenFree v2.0.0](https://github.com/0xCD4/WhenFree/releases/tag/v2.0.0):
 
-Done.
-```
+- [Windows installer](https://github.com/0xCD4/WhenFree/releases/download/v2.0.0/WhenFree-2.0.0-Setup.msi)
+- [Portable self-contained ZIP](https://github.com/0xCD4/WhenFree/releases/download/v2.0.0/WhenFree-2.0.0-win-x64.zip)
 
-## How it works
+I built this because Windows refuses an otherwise valid delete, move, or rename when another process briefly owns a handle. WhenFree keeps the user's original intent locally, waits without force-unlocking anything, and finishes the operation after the resource becomes available. There is no account, cloud service, telemetry, or AI dependency.
 
-```
-Explorer context menu ("WhenFree" submenu)
-        ↓
-Operation queue  (one JSON file per job)
-        ↓
-Persistent local storage  (%LOCALAPPDATA%\WhenFree\queue)
-        ↓
-Background retry worker  (tray app, sleeps until the next attempt is due)
-        ↓
-Windows filesystem
+```text
+Right-click → WhenFree → Delete when free
+
+Do it once. We'll finish it later.
 ```
 
-- The context-menu command writes a small job file and wakes the background tray app
-  (starting it if needed), then exits.
-- The worker retries with exponential backoff (2 s → 4 s → 8 s → … capped at 60 s).
-  Between attempts it sleeps; with an empty queue it sleeps indefinitely. Idle CPU is
-  effectively zero.
-- Jobs are plain JSON files, so the queue survives reboots. Unfinished jobs resume the
-  next time WhenFree starts.
-- A native notification appears when an operation succeeds or permanently fails.
-- WhenFree **never** kills processes or force-closes handles. It only waits.
+It never closes handles, kills processes, uploads data, creates an account, or uses telemetry.
 
-A queued job looks like:
+## Included in V1
 
-```json
-{
-  "id": "0b6cf6f5-…",
-  "operation": "delete",
-  "source": "C:\\Downloads\\test.zip",
-  "destination": null,
-  "createdAt": "2026-08-17T21:14:59+03:00",
-  "attemptCount": 3,
-  "nextAttemptAt": "2026-08-17T21:15:13+03:00",
-  "status": "waiting",
-  "lastError": "in use by another process"
-}
-```
-
-## The window (optional)
-
-WhenFree also has a small window — open it by double-clicking the tray icon, choosing
-**Open WhenFree** from the tray menu, or just launching `WhenFree.exe` again:
-
-- **Three drop zones** at the top: drag files or folders onto *Delete when free*,
-  *Move when free…*, or *Rename when free…* — same effect as the context menu.
-- **Pending operations list** below, live-updating: what is queued, why it is waiting,
-  how many tries so far, and when the next attempt happens.
-- **Cancel selected** removes a queued operation before it runs.
-
-Closing the window just hides it; the tray app keeps working. Autostart and
-context-menu launches use a `background` argument, so no window ever pops up on its own.
-
-## Operations (V1)
-
-| Menu entry            | What it does                                              |
-| --------------------- | --------------------------------------------------------- |
-| Delete when free      | Deletes the file/folder once nothing holds it             |
-| Move when free...     | Asks for a target folder, moves once free                 |
-| Rename when free...   | Asks for a new name, renames once free                    |
-
-## Retryable vs. permanent errors
-
-Only errors that are *likely temporary* are retried:
-
-| Condition                                            | Decision            |
-| ---------------------------------------------------- | ------------------- |
-| Sharing violation / lock violation (file in use)     | retry with backoff  |
-| `ERROR_USER_MAPPED_FILE` (memory-mapped file)        | retry with backoff  |
-| Folder transiently "not empty" during recursive delete | retry with backoff |
-| Access denied **while the file is exclusively locked** (e.g. a running .exe) | retry with backoff |
-| Access denied by permissions / read-only attribute   | fail immediately    |
-| Source no longer exists (delete)                     | job removed — goal already met |
-| Source no longer exists (move/rename)                | fail immediately    |
-| Destination already exists                           | fail immediately — never overwrites |
-| Destination folder missing / invalid path            | fail immediately    |
-| Folder move across drives                            | fail immediately (V1 limitation) |
-| Still locked after 7 days                            | give up, notify     |
-
-Access denied is ambiguous on Windows (a running program also reports it), so WhenFree
-probes the file with a harmless exclusive-open attempt to tell "in use" apart from a
-real permission problem.
-
-## Project structure
-
-```
-whenfree/
-├── src/
-│   ├── WhenFree.Core/          Queue, retry policy, error classification, worker logic
-│   │   ├── Models/             QueuedJob + enums
-│   │   ├── Queue/              JsonQueueStore (one JSON file per job, atomic writes)
-│   │   ├── Worker/             JobProcessor, RetryPolicy, ErrorClassifier
-│   │   ├── FileSystem/         IFileOperations abstraction + real implementation
-│   │   └── Logging/            MiniLog (256 KB cap, one rollover file)
-│   └── WhenFree.App/           Tray app, MainForm (drop zones + queue view), worker host,
-│                               Explorer/registry integration
-├── tests/
-│   └── WhenFree.Core.Tests/    xunit tests for queue, retry, and classification logic
-├── install/
-│   ├── install.ps1             Build + install for the current user
-│   └── uninstall.ps1           Remove everything
-└── WhenFree.sln
-```
+- Delete to the Windows Recycle Bin when free
+- Move when free, without overwriting an existing destination
+- Rename when free, without overwriting an existing destination
+- Persistent JSON queue under `%LOCALAPPDATA%\WhenFree\queue`
+- Explicit retryable/permanent error classification
+- Low-frequency background worker with exponential backoff
+- Windows 11 dark WinUI 3 interface with All, Waiting, Completed, and Failed filters
+- Retry, cancel, remove-history, and open-folder actions
+- Native Win32 system tray menu
+- Windows App SDK local notifications
+- Classic Explorer context menu for files and folders
+- Start-with-Windows, notification, tray, interval, and retry-time settings
+- Bounded local log (256 KB plus one rollover file)
+- Single-instance activation: Explorer commands are handed to the existing tray process
 
 ## Requirements
 
-- Windows 10 or 11
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build
-  (the installed app only needs the .NET 8 Desktop Runtime)
+- Windows 10 version 1809 or newer, or Windows 11
+- x64 processor
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) only when building from source
 
-## Build
+The published app is self-contained. End users do not need a separate .NET or Windows App SDK runtime.
 
-```powershell
-dotnet build -c Release
-dotnet test -c Release
-```
+## Quick install
 
-## Install
-
-From a PowerShell prompt in the repository root:
+The ready-to-install artifacts are in `artifacts\packages`:
 
 ```powershell
-.\install\install.ps1            # install + Explorer context menu
-.\install\install.ps1 -Startup   # …and start with Windows
+msiexec /i .\artifacts\packages\WhenFree-Setup.msi
 ```
 
-This publishes a single ~1 MB framework-dependent exe to
-`%LOCALAPPDATA%\Programs\WhenFree`, registers the context menu under **HKCU** (no admin
-rights needed), and starts the tray app. "Start with Windows" can also be toggled from
-the tray icon's menu at any time.
+The MSI installs to `%ProgramFiles%\WhenFree`, registers the Explorer commands for the machine, and adds the current user's startup entry. Administrator approval is required because Explorer integration is registered machine-wide.
 
-> **Windows 11 note:** the entries appear under **Show more options** (Shift+F10 or
-> right-click → Show more options), since classic context-menu entries are one level
-> deep on Windows 11.
+For a no-admin, current-user install instead:
+
+```powershell
+.\install\install.ps1
+```
+
+That installer uses `%LOCALAPPDATA%\Programs\WhenFree` and HKCU registry keys. Pass `-NoStartup` to omit the startup entry.
+
+On Windows 11, classic commands are under **Show more options** (or Shift+F10):
+
+```text
+WhenFree
+├── Delete when free
+├── Move when free...
+└── Rename when free...
+```
 
 ## Uninstall
 
+Uninstall the MSI from Windows Settings, or run:
+
 ```powershell
-.\install\uninstall.ps1              # keep queue/logs
-.\install\uninstall.ps1 -RemoveData  # remove everything
+msiexec /x .\artifacts\packages\WhenFree-Setup.msi
 ```
 
-## Where things live
+For the current-user PowerShell install:
 
-| What            | Where                                          |
-| --------------- | ---------------------------------------------- |
-| Program         | `%LOCALAPPDATA%\Programs\WhenFree`             |
-| Queued jobs     | `%LOCALAPPDATA%\WhenFree\queue\*.json`         |
-| Log (≤ 256 KB)  | `%LOCALAPPDATA%\WhenFree\logs\whenfree.log`    |
-| Context menu    | `HKCU\Software\Classes\*\shell\WhenFree` and `…\Directory\shell\WhenFree` |
-| Startup entry   | `HKCU\…\CurrentVersion\Run\WhenFree` (only if enabled) |
+```powershell
+.\install\uninstall.ps1
+.\install\uninstall.ps1 -RemoveData  # also removes queue, settings, and logs
+```
 
-No account, no cloud, no telemetry. Everything is local.
+Uninstall keeps `%LOCALAPPDATA%\WhenFree` data by default so history is not silently destroyed.
 
-## Design notes / V1 limitations
+## Build and package
 
-- Deletes are direct (not Recycle Bin) so errors classify cleanly; treat
-  "Delete when free" as a real delete.
-- Folder moves across drives are rejected rather than emulated with copy+delete.
-- WhenFree receives operations through its own context-menu entries; it does not
-  intercept the standard Explorer Delete command.
-- Duplicate requests for the same operation on the same path are ignored.
+```powershell
+dotnet build .\WhenFree.sln -c Release
+dotnet test .\WhenFree.sln -c Release
+.\build\package.ps1
+.\build\make-demo-gif.ps1
+```
+
+`package.ps1` runs tests, publishes the self-contained x64 app, copies the WinUI application PRI required at runtime, creates a portable ZIP, and builds the WiX MSI.
+
+Outputs:
+
+```text
+artifacts\publish\WhenFree.App.exe
+artifacts\packages\WhenFree-win-x64.zip
+artifacts\packages\WhenFree-Setup.msi
+artifacts\packages\WhenFree-2.0.0-win-x64.zip
+artifacts\packages\WhenFree-2.0.0-Setup.msi
+```
+
+## Testing
+
+Unit/integration tests cover queue persistence and restart, delete/move/rename, deterministic exclusive locking, source disappearance, destination conflicts, cancellation, retry policy, and permanent/retryable error codes.
+
+```powershell
+dotnet test .\WhenFree.sln -c Release
+```
+
+The reproducible end-to-end lock test requires a running published WhenFree instance:
+
+```powershell
+.\artifacts\publish\WhenFree.App.exe --background
+.\tests\acceptance-lock.ps1 -Exe (Resolve-Path .\artifacts\publish\WhenFree.App.exe)
+```
+
+It holds each source with `FileShare.None`, verifies the persisted `Waiting` state, releases the lock, then verifies `Completed` and the real filesystem result for delete, move, and rename. The script prints its isolated temporary root; clean it with:
+
+```powershell
+.\tests\acceptance-lock.ps1 -CleanupRoot '<printed TestRoot>'
+```
+
+## Architecture
+
+```text
+WhenFree.App
+  WinUI UI, tray, notifications, settings, startup, Explorer command activation
+
+WhenFree.Core
+  Models, atomic JSON persistence, filesystem operations, classifier,
+  retry policy, processor, bounded logging
+
+WhenFree.Core.Tests
+  Unit and real-filesystem tests with reproducible locks
+
+installer
+  WiX 5 machine-wide MSI
+```
+
+Each queued operation is one atomically replaced JSON file. This avoids a database dependency while keeping crash recovery simple. The worker wakes at the configured interval or immediately for an in-process queue change. Repeated temporary failures back off up to five minutes; permanent errors fail once and notify the user.
+
+Deletes use silent `SHFileOperation` with `FOF_ALLOWUNDO`, so successful V1 deletes go to the Recycle Bin. Move and rename use Windows filesystem primitives and never overwrite.
+
+## Local data
+
+| Data | Location |
+| --- | --- |
+| Queue/history | `%LOCALAPPDATA%\WhenFree\queue\*.json` |
+| Settings | `%LOCALAPPDATA%\WhenFree\settings.json` |
+| Log | `%LOCALAPPDATA%\WhenFree\logs\whenfree.log` |
+| Activation handoff | `%LOCALAPPDATA%\WhenFree\activation-inbox` |
+
+Logs contain operation ID, type, timestamp, attempt, result, and error code. File contents are never logged.
+
+## Known limitations
+
+- Windows 11 shows the reliable classic Explorer integration under **Show more options**, not the compact modern menu.
+- Cross-volume directory moves are not emulated as copy-and-delete; Windows reports them as a permanent failure.
+- V1 has no automatic destination conflict resolution and never overwrites.
+- The unsigned MSI may show a Windows publisher warning until it is code-signed for distribution.
+- Notification click opens WhenFree, but V1 does not scroll to or highlight the exact operation.
+- The generated yellow-folder/clock icon is a replaceable placeholder in `src\WhenFree.App\Assets`.

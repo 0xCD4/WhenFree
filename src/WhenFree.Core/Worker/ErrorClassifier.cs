@@ -1,54 +1,39 @@
-using WhenFree.Core.FileSystem;
+using WhenFree.Core.Models;
 
 namespace WhenFree.Core.Worker;
 
-public sealed record ErrorClassification(bool Retryable, string Reason);
-
-/// <summary>
-/// Splits filesystem errors into "likely temporary — wait and retry" and
-/// "permanent — give up and tell the user". Only in-use style conditions are
-/// retried; permission problems, bad paths etc. fail immediately.
-/// </summary>
 public static class ErrorClassifier
 {
-    private const int FileNotFound = 2;
-    private const int PathNotFound = 3;
-    private const int AccessDenied = 5;
-    private const int SharingViolation = 32;
-    private const int LockViolation = 33;
-    private const int DirNotEmpty = 145;
-    private const int PathTooLong = 206;
-    private const int UserMappedFile = 1224;
+    public const int ErrorAccessDenied = 5;
+    public const int ErrorSharingViolation = 32;
+    public const int ErrorLockViolation = 33;
+    public const int ErrorAlreadyExists = 183;
+    public const int ErrorUserMappedFile = 1224;
 
-    public static ErrorClassification Classify(Exception ex, string sourcePath, IFileOperations fs)
+    public static int HResultFromWin32(int code) => unchecked((int)(0x80070000u | (uint)code));
+    public static int Win32Code(Exception exception) => exception.HResult & 0xFFFF;
+
+    public static ErrorKind Classify(Exception exception, string? source = null)
     {
-        int win32Code = ex.HResult & 0xFFFF;
-        return win32Code switch
-        {
-            SharingViolation or LockViolation or UserMappedFile
-                => new(Retryable: true, "in use by another process"),
-            // A recursive folder delete can transiently hit "not empty" while
-            // child deletes are still pending — worth retrying.
-            DirNotEmpty
-                => new(Retryable: true, "folder still contains files that are closing"),
-            // Access denied is ambiguous on Windows: a running .exe or a
-            // memory-mapped file also reports it. Probe the lock to decide.
-            AccessDenied
-                => ClassifyAccessDenied(sourcePath, fs),
-            FileNotFound or PathNotFound
-                => new(Retryable: false, "path not found"),
-            PathTooLong
-                => new(Retryable: false, "path too long"),
-            _ when ex is UnauthorizedAccessException
-                => ClassifyAccessDenied(sourcePath, fs),
-            _ => new(Retryable: false, ex.Message),
-        };
+        var code = Win32Code(exception);
+        if (code is ErrorSharingViolation or ErrorLockViolation or ErrorUserMappedFile)
+            return ErrorKind.Retryable;
+
+        if (code == ErrorAccessDenied && source is not null && IsExclusivelyLocked(source))
+            return ErrorKind.Retryable;
+
+        return ErrorKind.Permanent;
     }
 
-    private static ErrorClassification ClassifyAccessDenied(string sourcePath, IFileOperations fs)
+    public static bool IsExclusivelyLocked(string path)
     {
-        return fs.ProbeLock(sourcePath) == LockProbeResult.Locked
-            ? new(Retryable: true, "in use by another process")
-            : new(Retryable: false, "access denied (check permissions or the read-only attribute)");
+        if (!File.Exists(path)) return false;
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return false;
+        }
+        catch (IOException ex) when (Win32Code(ex) is ErrorSharingViolation or ErrorLockViolation) { return true; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 }

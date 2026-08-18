@@ -1,47 +1,42 @@
-# Builds WhenFree and installs it for the current user (no admin rights needed).
-#   .\install.ps1            install + context menu
-#   .\install.ps1 -Startup   also start with Windows
-param([switch]$Startup)
+param([switch]$NoStartup)
 
 $ErrorActionPreference = "Stop"
+$source = Join-Path (Split-Path -Parent $PSScriptRoot) "artifacts\publish"
+if (-not (Test-Path (Join-Path $source "WhenFree.App.exe"))) {
+    throw "Published build not found. Run .\build\package.ps1 first."
+}
+
 $target = Join-Path $env:LOCALAPPDATA "Programs\WhenFree"
-$exe = Join-Path $target "WhenFree.exe"
+New-Item -ItemType Directory -Path $target -Force | Out-Null
+Copy-Item -Path (Join-Path $source "*") -Destination $target -Recurse -Force
+$exe = Join-Path $target "WhenFree.App.exe"
 
-# WhenFree is framework-dependent (keeps it ~1 MB) and needs the .NET 8 runtime.
-# If dotnet is only installed per-user (e.g. via dotnet-install.ps1), make sure
-# this script and Explorer-launched processes can find it.
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    $userDotnet = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet"
-    if (Test-Path (Join-Path $userDotnet "dotnet.exe")) {
-        $env:PATH = "$userDotnet;$env:PATH"
-    } else {
-        throw "The .NET 8 SDK is required to build. Install it from https://dotnet.microsoft.com/download/dotnet/8.0"
-    }
-}
-if (-not (Test-Path "C:\Program Files\dotnet\dotnet.exe")) {
-    $userDotnet = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet"
-    if (Test-Path (Join-Path $userDotnet "dotnet.exe")) {
-        # Explorer picks this up via the WM_SETTINGCHANGE broadcast, so
-        # context-menu launches find the user-local runtime.
-        [Environment]::SetEnvironmentVariable("DOTNET_ROOT", $userDotnet, "User")
-        $env:DOTNET_ROOT = $userDotnet
-        Write-Host "Set user-level DOTNET_ROOT to $userDotnet"
-    }
+$commandStore = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\CommandStore\shell"
+$commands = @(
+    @{ Id = "WhenFree.Delete"; Label = "Delete when free"; Args = '--enqueue delete "%1"' },
+    @{ Id = "WhenFree.Move"; Label = "Move when free..."; Args = '--pick-move "%1"' },
+    @{ Id = "WhenFree.Rename"; Label = "Rename when free..."; Args = '--pick-rename "%1"' }
+)
+foreach ($entry in $commands) {
+    $key = Join-Path $commandStore $entry.Id
+    New-Item -Path (Join-Path $key "command") -Force | Out-Null
+    Set-ItemProperty -Path $key -Name "MUIVerb" -Value $entry.Label
+    Set-ItemProperty -Path $key -Name "Icon" -Value $exe
+    Set-Item -Path (Join-Path $key "command") -Value ('"{0}" {1}' -f $exe, $entry.Args)
 }
 
-# Stop a running instance so the exe can be replaced.
-Get-Process WhenFree -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Milliseconds 500
+foreach ($class in @("*", "Directory")) {
+    $menu = "HKCU:\Software\Classes\$class\shell\WhenFree"
+    New-Item -Path $menu -Force | Out-Null
+    Set-ItemProperty -Path $menu -Name "MUIVerb" -Value "WhenFree"
+    Set-ItemProperty -Path $menu -Name "Icon" -Value $exe
+    Set-ItemProperty -Path $menu -Name "SubCommands" -Value "WhenFree.Delete;WhenFree.Move;WhenFree.Rename"
+}
 
-Write-Host "Building WhenFree..."
-dotnet publish (Join-Path $PSScriptRoot "..\src\WhenFree.App\WhenFree.App.csproj") `
-    -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o $target
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+if (-not $NoStartup) {
+    $run = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
+    Set-ItemProperty -Path $run -Name "WhenFree" -Value ('"{0}" --background' -f $exe)
+}
 
-& $exe install-menu
-if ($Startup) { & $exe enable-startup }
-
-Start-Process $exe
-Write-Host ""
+Start-Process -FilePath $exe
 Write-Host "WhenFree installed to $target"
-Write-Host "Right-click a file or folder -> WhenFree (on Windows 11: 'Show more options')."
