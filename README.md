@@ -4,6 +4,8 @@ WhenFree is a small, fully local Windows utility that finishes a file operation 
 
 ![WhenFree live demo](docs/demo.gif)
 
+![WhenFree application screenshot](docs/whenfree-linkedin-screenshot.jpg)
+
 ## Download
 
 The current public release is [WhenFree v2.0.0](https://github.com/0xCD4/WhenFree/releases/tag/v2.0.0):
