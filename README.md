@@ -21,7 +21,7 @@ Do it once. We'll finish it later.
 
 It never closes handles, kills processes, uploads data, creates an account, or uses telemetry.
 
-## Included in V1
+## Included in this release
 
 - Delete to the Windows Recycle Bin when free
 - Move when free, without overwriting an existing destination
